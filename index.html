@@ -3946,7 +3946,7 @@ function drawShortWaveform(){
 }
 function updateShortCutUI(){
   const dur=shortCutState.duration,si=document.getElementById('shortCutStart'),ei=document.getElementById('shortCutEnd');
-  if(si){si.max=dur||0;si.value=Math.min(shortCutState.start,dur||0).toFixed(1);}if(ei){ei.max=dur||0;ei.value=Math.min(shortCutState.end,dur||0).toFixed(1);}
+  const __fw=shortCutState.__force,__ae=document.activeElement;if(si&&(__fw||__ae!==si)){si.value=Math.min(shortCutState.start,dur||0).toFixed(1);}if(ei&&(__fw||__ae!==ei)){ei.value=Math.min(shortCutState.end,dur||0).toFixed(1);}shortCutState.__force=false;
   const d=document.getElementById('shortCutDuration');if(d)d.textContent=shortFmt(Math.max(0,shortCutState.end-shortCutState.start));
   const range=document.getElementById('shortCutTimeRange');if(range)range.textContent=dur?`${shortFmt(shortCutState.start)} → ${shortFmt(shortCutState.end)}`:'00:00.0 → 00:00.0';
   const marker=document.getElementById('shortCutMarker');if(marker)marker.style.left=(dur?((shortCutState.audio?shortCutState.audio.currentTime:shortCutState.start)/dur*100):0)+'%';
@@ -3963,8 +3963,13 @@ async function loadShortCutFile(file){
     shortCutState.audio=new Audio(shortCutState.url);shortCutState.audio.preload='auto';shortCutState.audio.addEventListener('ended',()=>{shortCutState.playing=false;updateShortCutUI();});updateShortCutUI();
   }catch(e){alert('Không mở được file nhạc: '+e.message+'\n\nHãy dùng file MP3, M4A, AAC hoặc WAV.');}
 }
-function syncShortCutFromInputs(){
-  const dur=shortCutState.duration;let s=parseFloat(document.getElementById('shortCutStart')?.value)||0,e=parseFloat(document.getElementById('shortCutEnd')?.value)||0;
+function bsnNum(v){v=String(v==null?'':v).trim().replace(/,/g,'.').replace(/[^0-9.\-]/g,'');if(v===''||v==='.'||v==='-')return NaN;return parseFloat(v);}
+function syncShortCutFromInputs(commit){
+  commit=(commit===true);
+  const dur=shortCutState.duration;let s=bsnNum(document.getElementById('shortCutStart')?.value),e=bsnNum(document.getElementById('shortCutEnd')?.value);
+  if(!commit&&(isNaN(s)||isNaN(e)))return; /* đang xoá/gõ dở: để yên cho người dùng gõ */
+  if(isNaN(s))s=shortCutState.start||0; if(isNaN(e))e=shortCutState.end||dur||0;
+  if(commit)shortCutState.__force=true;
   if(!dur){shortCutState.start=0;shortCutState.end=0;updateShortCutUI();return;}
   s=Math.max(0,Math.min(s,Math.max(0,dur-.05)));e=Math.max(Math.min(dur,e),s+Math.min(.05,dur));shortCutState.start=s;shortCutState.end=e;updateShortCutUI();
   if(shortCutState.audio&&(shortCutState.audio.currentTime<s||shortCutState.audio.currentTime>e))shortCutState.audio.currentTime=s;
@@ -4102,8 +4107,8 @@ async function exportShortCutMp4(){
 }
 
 function panelShortCut(){
-  const wrap=el(`<div id="shortCutPanel"><div class="sc-head"><h3 style="margin:0">Cắt nhạc làm Short</h3><span class="sc-badge">ĐỘC LẬP</span></div><p class="hint">Chọn một đoạn nhạc rồi xuất thành file mới. Không thay đổi timeline, ảnh, Beat FX, sóng Avee hay dự án hiện tại.</p><div class="sc-drop" id="shortCutDrop"><div id="shortCutDropText">Chọn hoặc kéo thả file MP3 / WAV</div><input type="file" id="shortCutInput" style="display:none"></div><div class="sc-wave" id="shortCutWave"><canvas id="shortCutWaveCanvas"></canvas><div id="shortCutSelection" class="sc-selection"></div><div id="shortCutMarker" class="sc-marker" style="left:0"></div></div><div class="sc-timebar"><span id="shortCutTimeRange">00:00.0 → 00:00.0</span><span>Độ dài: <b id="shortCutDuration">00:00.0</b></span></div><div class="sc-grid2"><div class="field"><label>Bắt đầu (giây)</label><input class="sc-num" id="shortCutStart" type="number" min="0" step="0.1" value="0"></div><div class="field"><label>Kết thúc (giây)</label><input class="sc-num" id="shortCutEnd" type="number" min="0" step="0.1" value="0"></div></div><div class="divider"></div><div class="field"><label>Cắt nhanh</label><div class="sc-presets"><button class="btn-sm" data-sc-preset="15">15s</button><button class="btn-sm" data-sc-preset="30">30s</button><button class="btn-sm" data-sc-preset="45">45s</button><button class="btn-sm" data-sc-preset="60">60s</button></div></div><div class="sc-checkline"><input type="checkbox" id="shortCutFadeEnabled" checked><span>Fade in / Fade out cho audio</span></div><div class="sc-fadebox"><div class="field" style="margin-bottom:0"><label>Fade in (giây)</label><input class="sc-num" id="shortCutFadeIn" type="number" min="0" max="10" step="0.1" value="0.8"></div><div class="field" style="margin-bottom:0"><label>Fade out (giây)</label><input class="sc-num" id="shortCutFadeOut" type="number" min="0" max="10" step="0.1" value="1.2"></div></div><div class="sc-grid2" style="margin-top:8px"><button class="btn-sm" id="shortCutPlayBtn">Nghe đoạn cắt</button><button class="btn-primary-sm" id="shortCutExportBtn">Xuất WAV</button></div><button class="btn-primary-sm sc-mp4btn" id="shortCutExportMp4Btn">Xuất Short MP4 — Ăn toàn bộ FX hiện tại</button><div id="shortCutStatus" class="sc-status">Short MP4 sẽ dùng toàn bộ ảnh, chuyển cảnh, Beat FX, sóng Avee, tiêu đề và lyric đang cấu hình trong tool. Fade in/out áp dụng cho audio xuất ra.</div><div class="sc-mini">Tính năng này dùng file nhạc riêng, không dùng dữ liệu của module Nhạc/Timeline hiện tại.</div></div>`);
-  wrap.querySelector('#shortCutDrop').addEventListener('click',()=>wrap.querySelector('#shortCutInput').click());wrap.querySelector('#shortCutInput').addEventListener('change',e=>{if(e.target.files[0])loadShortCutFile(e.target.files[0]);});wrap.querySelector('#shortCutDrop').addEventListener('dragover',e=>e.preventDefault());wrap.querySelector('#shortCutDrop').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])loadShortCutFile(e.dataTransfer.files[0]);});wrap.querySelector('#shortCutStart').addEventListener('input',syncShortCutFromInputs);wrap.querySelector('#shortCutEnd').addEventListener('input',syncShortCutFromInputs);wrap.querySelector('#shortCutPlayBtn').addEventListener('click',playShortCut);wrap.querySelector('#shortCutExportBtn').addEventListener('click',exportShortCut);wrap.querySelector('#shortCutExportMp4Btn').addEventListener('click',exportShortCutMp4);wrap.querySelector('#shortCutFadeEnabled').addEventListener('change',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelector('#shortCutFadeIn').addEventListener('input',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelector('#shortCutFadeOut').addEventListener('input',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelectorAll('[data-sc-preset]').forEach(b=>b.addEventListener('click',()=>setShortPreset(parseFloat(b.dataset.scPreset))));
+  const wrap=el(`<div id="shortCutPanel"><div class="sc-head"><h3 style="margin:0">Cắt nhạc làm Short</h3><span class="sc-badge">ĐỘC LẬP</span></div><p class="hint">Chọn một đoạn nhạc rồi xuất thành file mới. Không thay đổi timeline, ảnh, Beat FX, sóng Avee hay dự án hiện tại.</p><div class="sc-drop" id="shortCutDrop"><div id="shortCutDropText">Chọn hoặc kéo thả file MP3 / WAV</div><input type="file" id="shortCutInput" style="display:none"></div><div class="sc-wave" id="shortCutWave"><canvas id="shortCutWaveCanvas"></canvas><div id="shortCutSelection" class="sc-selection"></div><div id="shortCutMarker" class="sc-marker" style="left:0"></div></div><div class="sc-timebar"><span id="shortCutTimeRange">00:00.0 → 00:00.0</span><span>Độ dài: <b id="shortCutDuration">00:00.0</b></span></div><div class="sc-grid2"><div class="field"><label>Bắt đầu (giây)</label><input class="sc-num" id="shortCutStart" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" min="0" step="0.1" value="0"></div><div class="field"><label>Kết thúc (giây)</label><input class="sc-num" id="shortCutEnd" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" min="0" step="0.1" value="0"></div></div><div class="divider"></div><div class="field"><label>Cắt nhanh</label><div class="sc-presets"><button class="btn-sm" data-sc-preset="15">15s</button><button class="btn-sm" data-sc-preset="30">30s</button><button class="btn-sm" data-sc-preset="45">45s</button><button class="btn-sm" data-sc-preset="60">60s</button></div></div><div class="sc-checkline"><input type="checkbox" id="shortCutFadeEnabled" checked><span>Fade in / Fade out cho audio</span></div><div class="sc-fadebox"><div class="field" style="margin-bottom:0"><label>Fade in (giây)</label><input class="sc-num" id="shortCutFadeIn" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" min="0" max="10" step="0.1" value="0.8"></div><div class="field" style="margin-bottom:0"><label>Fade out (giây)</label><input class="sc-num" id="shortCutFadeOut" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" min="0" max="10" step="0.1" value="1.2"></div></div><div class="sc-grid2" style="margin-top:8px"><button class="btn-sm" id="shortCutPlayBtn">Nghe đoạn cắt</button><button class="btn-primary-sm" id="shortCutExportBtn">Xuất WAV</button></div><button class="btn-primary-sm sc-mp4btn" id="shortCutExportMp4Btn">Xuất Short MP4 — Ăn toàn bộ FX hiện tại</button><div id="shortCutStatus" class="sc-status">Short MP4 sẽ dùng toàn bộ ảnh, chuyển cảnh, Beat FX, sóng Avee, tiêu đề và lyric đang cấu hình trong tool. Fade in/out áp dụng cho audio xuất ra.</div><div class="sc-mini">Tính năng này dùng file nhạc riêng, không dùng dữ liệu của module Nhạc/Timeline hiện tại.</div></div>`);
+  wrap.querySelector('#shortCutDrop').addEventListener('click',()=>wrap.querySelector('#shortCutInput').click());wrap.querySelector('#shortCutInput').addEventListener('change',e=>{if(e.target.files[0])loadShortCutFile(e.target.files[0]);});wrap.querySelector('#shortCutDrop').addEventListener('dragover',e=>e.preventDefault());wrap.querySelector('#shortCutDrop').addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])loadShortCutFile(e.dataTransfer.files[0]);});['#shortCutStart','#shortCutEnd'].forEach(q=>{const x=wrap.querySelector(q);x.addEventListener('input',()=>syncShortCutFromInputs(false));x.addEventListener('change',()=>syncShortCutFromInputs(true));x.addEventListener('blur',()=>syncShortCutFromInputs(true));x.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();x.blur();}});x.addEventListener('focus',()=>{try{x.select();}catch(_){}});});wrap.querySelector('#shortCutPlayBtn').addEventListener('click',playShortCut);wrap.querySelector('#shortCutExportBtn').addEventListener('click',exportShortCut);wrap.querySelector('#shortCutExportMp4Btn').addEventListener('click',exportShortCutMp4);wrap.querySelector('#shortCutFadeEnabled').addEventListener('change',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelector('#shortCutFadeIn').addEventListener('input',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelector('#shortCutFadeOut').addEventListener('input',()=>{if(shortCutState.playing)updateShortCutPlayVolume();});wrap.querySelectorAll('[data-sc-preset]').forEach(b=>b.addEventListener('click',()=>setShortPreset(parseFloat(b.dataset.scPreset))));
   const wave=wrap.querySelector('#shortCutWave');wave.addEventListener('click',e=>{if(!shortCutState.duration)return;const r=wave.getBoundingClientRect(),t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*shortCutState.duration,len=shortCutState.end-shortCutState.start,s=Math.max(0,Math.min(shortCutState.duration-Math.min(len,shortCutState.duration),t-Math.min(len,shortCutState.duration)/2));shortCutState.start=s;shortCutState.end=Math.min(shortCutState.duration,s+Math.min(len,shortCutState.duration));updateShortCutUI();});
   setTimeout(updateShortCutUI,0);return wrap;
 }
@@ -4213,11 +4218,11 @@ function panelImages(){
       <div class="row2" style="margin-bottom:8px;">
         <div class="field" style="margin-bottom:0;">
           <label>Thời lượng mỗi ảnh (giây)</label>
-          <input type="number" id="batchDuration" step="0.1" min="0.1" value="${b.duration}">
+          <input type="text" inputmode="decimal" autocomplete="off" id="batchDuration" step="0.1" min="0.1" value="${b.duration}">
         </div>
         <div class="field" style="margin-bottom:0;">
           <label>Thời lượng hiệu ứng (giây)</label>
-          <input type="number" id="batchTransDur" step="0.05" min="0.1" max="5.0" value="${b.transitionDur}">
+          <input type="text" inputmode="decimal" autocomplete="off" id="batchTransDur" step="0.05" min="0.1" max="5.0" value="${b.transitionDur}">
         </div>
       </div>
 
@@ -4282,10 +4287,10 @@ function panelImages(){
         </div>
         <select class="effSel">${EFFECTS.map(e=>`<option value="${e.id}" ${e.id===im.effect?'selected':''}>${e.name}</option>`).join('')}</select>
         <div class="durrow">
-          <input type="number" class="imDur" step="0.1" min="0.1" value="${im.duration}">
+          <input type="text" inputmode="decimal" autocomplete="off" class="imDur" step="0.1" min="0.1" value="${im.duration}">
           <span>giây</span>
           <span style="margin-left:6px;color:var(--muted);font-size:10px;">FX:</span>
-          <input type="number" class="imTransDur" step="0.05" min="0.05" value="${im.transitionDur || 0.5}">
+          <input type="text" inputmode="decimal" autocomplete="off" class="imTransDur" step="0.05" min="0.05" value="${im.transitionDur || 0.5}">
           <span>giây</span>
         </div>
       </div>
@@ -11116,6 +11121,18 @@ async function startDirectRender(){
   }
 }
 
+</script>
+
+<script>
+/* BSN: ô nhập số thập phân - chấp nhận dấu phẩy, Enter để xong, chạm vào là chọn hết để gõ đè */
+(function(){
+  const SEL='input[inputmode=decimal]';
+  function fix(t){ if(t&&t.matches&&t.matches(SEL)&&t.value.indexOf(',')>=0){ let p=null; try{p=t.selectionStart;}catch(_){} t.value=t.value.replace(/,/g,'.'); try{ if(p!=null) t.setSelectionRange(p,p);}catch(_){} } }
+  document.addEventListener('input',e=>fix(e.target),true);
+  document.addEventListener('change',e=>fix(e.target),true);
+  document.addEventListener('keydown',e=>{const t=e.target; if(e.key==='Enter'&&t&&t.matches&&t.matches(SEL)){e.preventDefault();t.blur();}},true);
+  document.addEventListener('focusin',e=>{const t=e.target; if(t&&t.matches&&t.matches(SEL)){ const sa=()=>{try{t.setSelectionRange(0,t.value.length);}catch(_){try{t.select();}catch(__){}}}; sa(); setTimeout(sa,0); setTimeout(sa,80);} });
+})();
 </script>
 </body>
 </html>
