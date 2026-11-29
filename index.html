@@ -2911,6 +2911,28 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 }
 html,body{height:100%;}
 #app{height:100vh;height:100dvh;}
+
+/* ===== Điện thoại xoay ngang: tránh tai thỏ/Dynamic Island hai bên ===== */
+@media (orientation:landscape) and (max-height:540px){
+  header{flex-wrap:nowrap!important;gap:6px!important;min-height:0!important;
+    padding:5px max(10px,env(safe-area-inset-right)) 5px max(10px,env(safe-area-inset-left))!important;
+    overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+  header::-webkit-scrollbar{display:none;}
+  header > *{flex-shrink:0;}
+  header .spacer{display:block!important;flex:1 1 0!important;min-width:0!important;height:0!important;}
+  .bsn-name,.bsn-ver{display:none!important;}
+  .lbl-long{display:none!important;} .lbl-short{display:inline!important;}
+  #streamToDiskWrap{display:none!important;}
+  header .btn-proj{min-height:36px!important;padding:6px 10px!important;white-space:nowrap;}
+  .segbtn-group button{padding:6px 10px!important;min-height:32px;}
+  #recordBtn{padding:8px 14px!important;white-space:nowrap;min-height:36px;}
+  #tabrail{width:calc(66px + env(safe-area-inset-left))!important;flex:0 0 auto!important;box-sizing:border-box!important;
+    padding:6px 3px calc(6px + env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left))!important;gap:4px!important;}
+  .tabbtn{width:60px!important;min-width:60px!important;max-width:60px;flex:0 0 auto!important;padding:7px 2px!important;font-size:9.5px!important;line-height:1.15;}
+  #sidepanel{width:calc(300px + env(safe-area-inset-right))!important;flex:0 0 calc(300px + env(safe-area-inset-right))!important;box-sizing:border-box!important;
+    padding:10px max(12px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) 12px!important;}
+  #transport{padding-bottom:calc(6px + env(safe-area-inset-bottom))!important;}
+}
 </style>
 </head>
 <body>
